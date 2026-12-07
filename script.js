@@ -22,6 +22,13 @@
     oxygen: 100,
     rescued: 0,
     score: 0,
+    stars: Array.from({ length: 110 }, (_, index) => ({
+      x: (index * 127 + 41) % WIDTH,
+      y: (index * 71 + 19) % 375,
+      size: index % 9 === 0 ? 2 : 1,
+      phase: index * 0.73,
+      depth: 0.3 + (index % 7) * 0.1
+    })),
     carried: 0,
     maxCarry: 3,
     astronauts: [
@@ -113,6 +120,7 @@
     sky.addColorStop(1, "#171c2b");
     context.fillStyle = sky;
     context.fillRect(0, 0, WIDTH, HEIGHT);
+    drawSky();
     context.fillStyle = "#dce8f8";
     context.font = "700 36px Trebuchet MS, sans-serif";
     context.textAlign = "center";
@@ -126,6 +134,30 @@
     drawLander();
     drawHud();
     drawOverlay();
+  }
+
+  function drawSky() {
+    for (const star of state.stars) {
+      const alpha = 0.35 + (Math.sin(state.elapsed * 1.8 + star.phase) + 1) * 0.28;
+      context.globalAlpha = alpha;
+      context.fillStyle = "#dce9ff";
+      const x = (star.x - state.player.x * 0.015 * star.depth + WIDTH) % WIDTH;
+      context.fillRect(x, star.y, star.size, star.size);
+    }
+    context.globalAlpha = 1;
+    const earth = context.createRadialGradient(776, 113, 8, 790, 128, 57);
+    earth.addColorStop(0, "#83d7ea");
+    earth.addColorStop(0.55, "#377fae");
+    earth.addColorStop(1, "#17365e");
+    context.fillStyle = earth;
+    context.beginPath();
+    context.arc(790, 128, 53, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgba(201, 237, 232, .66)";
+    context.beginPath();
+    context.ellipse(778, 112, 16, 8, -0.5, 0, Math.PI * 2);
+    context.ellipse(802, 143, 12, 6, 0.6, 0, Math.PI * 2);
+    context.fill();
   }
 
   function drawAstronauts() {
