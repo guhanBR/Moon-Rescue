@@ -6,10 +6,12 @@
   const HEIGHT = 540;
   const canvas = document.querySelector("#game");
   const context = canvas.getContext("2d");
+  const keys = new Set();
   const state = {
     gameStatus: "title",
     elapsed: 0,
-    lastFrame: 0
+    lastFrame: 0,
+    player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34 }
   };
 
   function resizeCanvas() {
@@ -21,6 +23,16 @@
 
   function update(dt) {
     state.elapsed += dt;
+    const player = state.player;
+    const thrust = 190;
+    player.vy += 34 * dt;
+    if (keys.has("ArrowLeft") || keys.has("a")) player.vx -= thrust * dt;
+    if (keys.has("ArrowRight") || keys.has("d")) player.vx += thrust * dt;
+    if (keys.has("ArrowUp") || keys.has("w")) player.vy -= thrust * dt;
+    player.vx *= Math.pow(0.985, dt * 60);
+    player.vy *= Math.pow(0.995, dt * 60);
+    player.x = Math.max(player.width / 2, Math.min(WIDTH - player.width / 2, player.x + player.vx * dt));
+    player.y = Math.max(player.height / 2, Math.min(HEIGHT - player.height / 2, player.y + player.vy * dt));
   }
 
   function draw() {
@@ -36,6 +48,25 @@
     context.fillStyle = "#91a4c0";
     context.font = "16px Trebuchet MS, sans-serif";
     context.fillText("Preparing your lunar mission…", WIDTH / 2, HEIGHT / 2 + 22);
+    drawLander();
+  }
+
+  function drawLander() {
+    const { x, y } = state.player;
+    context.fillStyle = "#d9e3ed";
+    context.fillRect(x - 11, y - 11, 22, 20);
+    context.fillStyle = "#7de0e8";
+    context.beginPath();
+    context.arc(x, y - 4, 5, Math.PI, 0);
+    context.fill();
+    context.strokeStyle = "#d9e3ed";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(x - 10, y + 8); context.lineTo(x - 16, y + 16);
+    context.moveTo(x + 10, y + 8); context.lineTo(x + 16, y + 16);
+    context.moveTo(x - 18, y + 16); context.lineTo(x - 12, y + 16);
+    context.moveTo(x + 12, y + 16); context.lineTo(x + 18, y + 16);
+    context.stroke();
   }
 
   function frame(timestamp) {
@@ -46,6 +77,8 @@
     window.requestAnimationFrame(frame);
   }
 
+  window.addEventListener("keydown", event => keys.add(event.key.length === 1 ? event.key.toLowerCase() : event.key));
+  window.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
   window.requestAnimationFrame(frame);
