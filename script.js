@@ -11,7 +11,10 @@
     gameStatus: "title",
     elapsed: 0,
     lastFrame: 0,
-    player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34 }
+    player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34 },
+    groundY: 450,
+    homePad: { x: 420, width: 120 },
+    touchdown: null
   };
 
   function resizeCanvas() {
@@ -33,6 +36,15 @@
     player.vy *= Math.pow(0.995, dt * 60);
     player.x = Math.max(player.width / 2, Math.min(WIDTH - player.width / 2, player.x + player.vx * dt));
     player.y = Math.max(player.height / 2, Math.min(HEIGHT - player.height / 2, player.y + player.vy * dt));
+    if (player.y + player.height / 2 >= state.groundY) {
+      const impactSpeed = Math.hypot(player.vx, player.vy);
+      const onPad = player.x >= state.homePad.x && player.x <= state.homePad.x + state.homePad.width;
+      state.touchdown = { impactSpeed, safe: onPad && Math.abs(player.vx) <= 24 && Math.abs(player.vy) <= 32 };
+      player.y = state.groundY - player.height / 2;
+      player.vx = 0;
+      player.vy = 0;
+      if (!state.touchdown.safe) state.gameStatus = "gameover";
+    }
   }
 
   function draw() {
@@ -48,7 +60,24 @@
     context.fillStyle = "#91a4c0";
     context.font = "16px Trebuchet MS, sans-serif";
     context.fillText("Preparing your lunar mission…", WIDTH / 2, HEIGHT / 2 + 22);
+    drawTerrain();
     drawLander();
+  }
+
+  function drawTerrain() {
+    const pad = state.homePad;
+    context.fillStyle = "#5b6070";
+    context.fillRect(0, state.groundY, WIDTH, HEIGHT - state.groundY);
+    context.fillStyle = "#c8d0d9";
+    context.fillRect(pad.x, state.groundY - 5, pad.width, 5);
+    context.strokeStyle = "#818a9a";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(pad.x + 14, state.groundY - 4);
+    context.lineTo(pad.x + 25, state.groundY - 16);
+    context.moveTo(pad.x + pad.width - 14, state.groundY - 4);
+    context.lineTo(pad.x + pad.width - 25, state.groundY - 16);
+    context.stroke();
   }
 
   function drawLander() {
