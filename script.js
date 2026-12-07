@@ -57,12 +57,14 @@
     player.vy *= Math.pow(0.995, dt * 60);
     player.x = Math.max(player.width / 2, Math.min(WIDTH - player.width / 2, player.x + player.vx * dt));
     player.y = Math.max(player.height / 2, Math.min(HEIGHT - player.height / 2, player.y + player.vy * dt));
-    const terrainY = getTerrainY(player.x);
-    if (!player.landed && player.y + player.height / 2 >= terrainY) {
+    const feet = [player.x - player.width * 0.42, player.x, player.x + player.width * 0.42];
+    const contactY = Math.min(...feet.map(getTerrainY));
+    if (!player.landed && player.y + player.height / 2 >= contactY) {
       const impactSpeed = Math.hypot(player.vx, player.vy);
-      const onPad = player.x >= state.homePad.x && player.x <= state.homePad.x + state.homePad.width;
-      state.touchdown = { impactSpeed, safe: onPad && Math.abs(player.vx) <= 24 && Math.abs(player.vy) <= 32 };
-      player.y = terrainY - player.height / 2;
+      const onPad = feet[0] >= state.homePad.x && feet[2] <= state.homePad.x + state.homePad.width;
+      const levelSurface = Math.max(...feet.map(getTerrainY)) - contactY <= 5;
+      state.touchdown = { impactSpeed, safe: onPad && levelSurface && Math.abs(player.vx) <= 24 && Math.abs(player.vy) <= 32 };
+      player.y = contactY - player.height / 2;
       player.vx = 0;
       player.vy = 0;
       player.landed = true;
@@ -76,14 +78,16 @@
       }
     }
     for (const astronaut of state.astronauts) {
+      const astronautY = getTerrainY(astronaut.x) - 18;
       if (!astronaut.rescued && state.carried < state.maxCarry &&
-          Math.hypot(player.x - astronaut.x, player.y - astronaut.y) < 27) {
+          Math.hypot(player.x - astronaut.x, player.y - astronautY) < 27) {
         astronaut.rescued = true;
         state.carried += 1;
       }
     }
     for (const canister of state.canisters) {
-      if (!canister.collected && Math.hypot(player.x - canister.x, player.y - canister.y) < 24) {
+      const canisterY = getTerrainY(canister.x) - 14;
+      if (!canister.collected && Math.hypot(player.x - canister.x, player.y - canisterY) < 24) {
         canister.collected = true;
         state.oxygen = Math.min(100, state.oxygen + 35);
       }
@@ -127,17 +131,18 @@
   function drawAstronauts() {
     for (const astronaut of state.astronauts) {
       if (astronaut.rescued) continue;
+      const y = getTerrainY(astronaut.x) - 18;
       context.fillStyle = "#f4d18a";
       context.beginPath();
-      context.arc(astronaut.x, astronaut.y - 7, 5, 0, Math.PI * 2);
+      context.arc(astronaut.x, y - 7, 5, 0, Math.PI * 2);
       context.fill();
       context.fillStyle = "#dce8f8";
-      context.fillRect(astronaut.x - 4, astronaut.y - 2, 8, 10);
+      context.fillRect(astronaut.x - 4, y - 2, 8, 10);
       context.strokeStyle = "#dce8f8";
       context.lineWidth = 2;
       context.beginPath();
-      context.moveTo(astronaut.x - 4, astronaut.y + 8); context.lineTo(astronaut.x - 7, astronaut.y + 12);
-      context.moveTo(astronaut.x + 4, astronaut.y + 8); context.lineTo(astronaut.x + 7, astronaut.y + 12);
+      context.moveTo(astronaut.x - 4, y + 8); context.lineTo(astronaut.x - 7, y + 12);
+      context.moveTo(astronaut.x + 4, y + 8); context.lineTo(astronaut.x + 7, y + 12);
       context.stroke();
     }
   }
@@ -145,12 +150,13 @@
   function drawCanisters() {
     for (const canister of state.canisters) {
       if (canister.collected) continue;
+      const y = getTerrainY(canister.x) - 10;
       context.fillStyle = "#8de2ef";
-      context.fillRect(canister.x - 6, canister.y - 10, 12, 19);
+      context.fillRect(canister.x - 6, y - 10, 12, 19);
       context.fillStyle = "#d9f9ff";
-      context.fillRect(canister.x - 4, canister.y - 7, 8, 3);
+      context.fillRect(canister.x - 4, y - 7, 8, 3);
       context.fillStyle = "#8de2ef";
-      context.fillRect(canister.x - 3, canister.y - 14, 6, 4);
+      context.fillRect(canister.x - 3, y - 14, 6, 4);
     }
   }
 
