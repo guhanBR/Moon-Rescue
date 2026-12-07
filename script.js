@@ -23,6 +23,7 @@
     rescued: 0,
     score: 0,
     particles: [],
+    debug: false,
     stars: Array.from({ length: 110 }, (_, index) => ({
       x: (index * 127 + 41) % WIDTH,
       y: (index * 71 + 19) % 375,
@@ -153,6 +154,7 @@
     drawParticles();
     drawLander();
     drawHud();
+    if (state.debug) drawDebug();
     drawOverlay();
   }
 
@@ -264,6 +266,33 @@
     context.fillText(`CARRIED ${state.carried}`, 270, 42);
     context.fillText(`RESCUED ${state.rescued}`, 430, 42);
     context.fillText(`SCORE ${state.score}`, 620, 42);
+  }
+
+  function drawDebug() {
+    const player = state.player;
+    context.strokeStyle = "#ff6378";
+    context.lineWidth = 1;
+    context.strokeRect(player.x - player.width / 2, player.y - player.height / 2, player.width, player.height);
+    context.beginPath();
+    context.moveTo(player.x, player.y);
+    context.lineTo(player.x + player.vx * 0.4, player.y + player.vy * 0.4);
+    context.stroke();
+    context.strokeStyle = "#f4d18a";
+    for (const astronaut of state.astronauts) {
+      if (!astronaut.rescued) {
+        context.beginPath();
+        context.arc(astronaut.x, getTerrainY(astronaut.x) - 18, 27, 0, Math.PI * 2);
+        context.stroke();
+      }
+    }
+    context.strokeStyle = "#8de2ef";
+    for (const canister of state.canisters) {
+      if (!canister.collected) {
+        context.beginPath();
+        context.arc(canister.x, getTerrainY(canister.x) - 14, 24, 0, Math.PI * 2);
+        context.stroke();
+      }
+    }
   }
 
   function drawOverlay() {
@@ -396,6 +425,7 @@
     if (key === " " || key.startsWith("Arrow")) event.preventDefault();
     if (event.repeat) return;
     if (key === "r") { resetRun(); return; }
+    if (key === "h") { state.debug = !state.debug; return; }
     if (key === "p" && state.gameStatus !== "title" && state.gameStatus !== "gameover") {
       state.gameStatus = state.gameStatus === "paused" ? "playing" : "paused";
       keys.clear();
