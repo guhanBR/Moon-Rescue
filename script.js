@@ -26,6 +26,8 @@
     touchdown: null,
     oxygen: 100,
     hull: 100,
+    wave: 1,
+    maxWaves: 3,
     screenShake: 0,
     hitCooldown: 0,
     rescued: 0,
@@ -41,11 +43,7 @@
     })),
     carried: 0,
     maxCarry: 3,
-    astronauts: [
-      { x: 180, y: 432, rescued: false },
-      { x: 720, y: 432, rescued: false },
-      { x: 840, y: 432, rescued: false }
-    ],
+    astronauts: createCrew(1),
     canisters: [{ x: 320, y: 430, collected: false }, { x: 630, y: 430, collected: false }],
     supplyPods: [],
     nextSupplyDrop: 18,
@@ -107,6 +105,18 @@
         state.score += state.carried * 250;
         state.carried = 0;
         state.oxygen = Math.min(100, state.oxygen + 12);
+        if (state.astronauts.every(astronaut => astronaut.rescued)) {
+          if (state.wave >= state.maxWaves) {
+            state.gameStatus = "victory";
+          } else {
+            state.wave += 1;
+            state.astronauts = createCrew(state.wave);
+            state.oxygen = Math.min(state.oxygen, 100 - state.wave * 7);
+            state.player.landed = false;
+            state.player.y -= 8;
+            state.nextMeteor = state.elapsed + Math.max(8, 20 - state.wave * 2);
+          }
+        }
       }
     }
     for (const astronaut of state.astronauts) {
@@ -394,6 +404,7 @@
     context.fillText(`CARRIED ${state.carried}`, 270, 42);
     context.fillText(`RESCUED ${state.rescued}`, 430, 42);
     context.fillText(`SCORE ${state.score}`, 620, 42);
+    context.fillText(`WAVE ${state.wave}/${state.maxWaves}`, 690, 42);
     context.fillStyle = "#324055";
     context.fillRect(770, 28, 140, 10);
     context.fillStyle = state.hull < 30 ? "#ff586b" : "#71a6e8";
@@ -438,11 +449,13 @@
     context.font = "700 36px Trebuchet MS, sans-serif";
     const title = state.gameStatus === "title" ? "MOON RESCUE" :
       state.gameStatus === "paused" ? "MISSION PAUSED" : "MISSION LOST";
-    context.fillText(title, WIDTH / 2, 218);
+    const overlayTitle = state.gameStatus === "victory" ? "MISSION COMPLETE!" : title;
+    context.fillText(overlayTitle, WIDTH / 2, 218);
     context.fillStyle = "#9fb2ca";
     context.font = "16px Trebuchet MS, sans-serif";
     const prompt = state.gameStatus === "title" ? "Press ENTER or SPACE to begin" :
-      state.gameStatus === "paused" ? "Press P to resume · R to restart" : "Press R to launch again";
+      state.gameStatus === "paused" ? "Press P to resume · R to restart" :
+      state.gameStatus === "victory" ? "All crews are home · Press R to fly again" : "Press R to launch again";
     context.fillText(prompt, WIDTH / 2, 254);
     context.font = "13px Trebuchet MS, sans-serif";
     context.fillText("THRUST  WASD / ARROWS     ·     PAUSE  P     ·     RESTART  R", WIDTH / 2, 294);
@@ -453,6 +466,7 @@
     state.player = { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34, landed: false };
     state.oxygen = 100;
     state.hull = 100;
+    state.wave = 1;
     state.screenShake = 0;
     state.hitCooldown = 0;
     state.carried = 0;
@@ -465,9 +479,18 @@
     state.meteors.length = 0;
     state.nextMeteor = state.elapsed + 14;
     state.vents.forEach((vent, index) => { vent.timer = index * 7; });
-    state.astronauts.forEach(astronaut => { astronaut.rescued = false; });
+    state.astronauts = createCrew(1);
     state.canisters.forEach(canister => { canister.collected = false; });
     keys.clear();
+  }
+
+  function createCrew(wave) {
+    const crewByWave = [
+      [180, 720, 840],
+      [150, 300, 700, 860],
+      [125, 280, 650, 790, 890]
+    ];
+    return crewByWave[wave - 1].map(x => ({ x, y: 0, rescued: false }));
   }
 
   function drawTerrain() {
