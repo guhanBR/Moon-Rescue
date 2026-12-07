@@ -29,6 +29,7 @@
     touchdown: null,
     oxygen: 100,
     lowOxygenTimer: 0,
+    lowOxygenWarned: false,
     hull: 100,
     wave: 1,
     maxWaves: 3,
@@ -40,6 +41,7 @@
     highestWave: savedRecords.highestWave,
     combo: 0,
     particles: [],
+    callouts: [],
     debug: false,
     stars: Array.from({ length: 110 }, (_, index) => ({
       x: (index * 127 + 41) % WIDTH,
@@ -89,6 +91,22 @@
     oscillator.stop(now + duration);
   }
 
+  function addCallout(x, y, text, color) {
+    state.callouts.push({ x, y, text, color, life: 1.4 });
+    if (state.callouts.length > 20) state.callouts.shift();
+  }
+
+  function drawCallouts() {
+    for (const callout of state.callouts) {
+      context.globalAlpha = Math.min(1, callout.life);
+      context.fillStyle = callout.color;
+      context.font = "bold 13px Trebuchet MS, sans-serif";
+      context.textAlign = "center";
+      context.fillText(callout.text, callout.x, callout.y);
+    }
+    context.globalAlpha = 1;
+  }
+
   function update(dt) {
     state.elapsed += dt;
     if (state.gameStatus !== "playing") return;
@@ -106,10 +124,17 @@
     }
     if (state.oxygen < 25) {
       state.lowOxygenTimer += dt;
+      if (!state.lowOxygenWarned) {
+        state.lowOxygenWarned = true;
+        addCallout(player.x, player.y - 28, "LOW O2", "#ff687b");
+      }
       if (state.lowOxygenTimer >= 1.2) {
         state.lowOxygenTimer = 0;
         playTone(620, 0.12, "sine", 0.025);
       }
+    } else if (state.oxygen > 30) {
+      state.lowOxygenWarned = false;
+      state.lowOxygenTimer = 0;
     }
     player.vy += 34 * dt;
     if (keys.has("ArrowLeft") || keys.has("a")) player.vx -= thrust / mass * dt;
@@ -136,6 +161,7 @@
         player.landed = true;
       } else {
         state.combo = 0;
+        addCallout(player.x, player.y - 30, "SLOW DOWN!", "#ffb36b");
         state.hull = Math.max(0, state.hull - Math.max(20, impactSpeed * 0.9));
         state.screenShake = 0.28;
         player.vy = -28;
@@ -144,6 +170,8 @@
       if (state.touchdown.safe && state.carried > 0) {
         state.combo += 1;
         const multiplier = 1 + Math.min(state.combo - 1, 4) * 0.25;
+        const rescuedNow = state.carried;
+        addCallout(player.x, player.y - 28, `+${rescuedNow} RESCUED`, "#8be3c2");
         state.rescued += state.carried;
         state.score += Math.floor(state.carried * 250 * multiplier);
         if (impactSpeed < 10) state.score += 100;
@@ -182,6 +210,7 @@
       if (!canister.collected && Math.hypot(player.x - canister.x, player.y - canisterY) < 24) {
         canister.collected = true;
         state.oxygen = Math.min(100, state.oxygen + 35);
+        addCallout(canister.x, canisterY - 18, "+35% O2", "#8de2ef");
         playTone(760, 0.2, "sine", 0.05);
       }
     }
@@ -248,6 +277,11 @@
       particle.life -= dt;
     }
     state.particles = state.particles.filter(particle => particle.life > 0);
+    for (const callout of state.callouts) {
+      callout.y -= 24 * dt;
+      callout.life -= dt;
+    }
+    state.callouts = state.callouts.filter(callout => callout.life > 0);
   }
 
   function getTerrainY(x) {
@@ -282,6 +316,7 @@
     drawCanisters();
     drawSupplyPods();
     drawParticles();
+    drawCallouts();
     drawLander();
     context.restore();
     drawHud();
@@ -555,6 +590,7 @@
     state.combo = 0;
     state.touchdown = null;
     state.particles.length = 0;
+    state.callouts.length = 0;
     state.supplyPods.length = 0;
     state.nextSupplyDrop = state.elapsed + 18;
     state.meteors.length = 0;
