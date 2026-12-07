@@ -172,10 +172,19 @@
       context.fillRect(astronaut.x - 4, y - 2, 8, 10);
       context.strokeStyle = "#dce8f8";
       context.lineWidth = 2;
+      const wave = Math.sin(state.elapsed * 4 + astronaut.x) * 5;
       context.beginPath();
       context.moveTo(astronaut.x - 4, y + 8); context.lineTo(astronaut.x - 7, y + 12);
       context.moveTo(astronaut.x + 4, y + 8); context.lineTo(astronaut.x + 7, y + 12);
+      context.moveTo(astronaut.x + 4, y); context.lineTo(astronaut.x + 9, y - 6 - wave);
       context.stroke();
+      const beacon = 0.35 + (Math.sin(state.elapsed * 5 + astronaut.x) + 1) * 0.3;
+      context.globalAlpha = beacon;
+      context.fillStyle = "#ff667a";
+      context.beginPath();
+      context.arc(astronaut.x + 8, y - 12, 3, 0, Math.PI * 2);
+      context.fill();
+      context.globalAlpha = 1;
     }
   }
 
@@ -296,6 +305,19 @@
     context.fillStyle = "#ffe69a";
     context.fillRect(x - 15, y + 1, 3, 3);
     context.fillRect(x + 12, y + 1, 3, 3);
+    if (state.carried > 0) {
+      context.fillStyle = "#162b3b";
+      context.fillRect(x - 5, y, 10, 7);
+      context.fillStyle = "#9ce5d2";
+      context.font = "bold 7px Trebuchet MS, sans-serif";
+      context.textAlign = "center";
+      context.fillText(String(state.carried), x, y + 6);
+      context.strokeStyle = "rgba(141, 226, 239, .7)";
+      context.beginPath();
+      context.moveTo(x, y - 15);
+      context.lineTo(x + 12, y - 20);
+      context.stroke();
+    }
   }
 
   function drawFlame(tipX, tipY, baseLeftX, baseLeftY, baseRightX, baseRightY) {
