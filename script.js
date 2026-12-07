@@ -25,6 +25,9 @@
     ],
     touchdown: null,
     oxygen: 100,
+    hull: 100,
+    screenShake: 0,
+    hitCooldown: 0,
     rescued: 0,
     score: 0,
     particles: [],
@@ -61,6 +64,8 @@
   function update(dt) {
     state.elapsed += dt;
     if (state.gameStatus !== "playing") return;
+    state.screenShake = Math.max(0, state.screenShake - dt);
+    state.hitCooldown = Math.max(0, state.hitCooldown - dt);
     const player = state.player;
     const thrust = 190;
     const mass = 1 + state.carried * 0.18;
@@ -88,15 +93,20 @@
       }
       player.y = contactY - player.height / 2;
       player.vx = 0;
-      player.vy = 0;
-      player.landed = true;
+      if (state.touchdown.safe) {
+        player.vy = 0;
+        player.landed = true;
+      } else {
+        state.hull = Math.max(0, state.hull - Math.max(20, impactSpeed * 0.9));
+        state.screenShake = 0.28;
+        player.vy = -28;
+        if (state.hull === 0) state.gameStatus = "gameover";
+      }
       if (state.touchdown.safe && state.carried > 0) {
         state.rescued += state.carried;
         state.score += state.carried * 250;
         state.carried = 0;
         state.oxygen = Math.min(100, state.oxygen + 12);
-      } else if (!state.touchdown.safe) {
-        state.gameStatus = "gameover";
       }
     }
     for (const astronaut of state.astronauts) {
@@ -136,7 +146,12 @@
       meteor.x += meteor.vx * dt;
       meteor.y += meteor.vy * dt;
       if (Math.hypot(player.x - meteor.x, player.y - meteor.y) < 24) {
-        state.gameStatus = "gameover";
+        if (state.hitCooldown === 0) {
+          state.hull = Math.max(0, state.hull - 30);
+          state.hitCooldown = 0.8;
+          state.screenShake = 0.3;
+          if (state.hull === 0) state.gameStatus = "gameover";
+        }
         state.meteors.splice(i, 1);
       } else if (meteor.y > HEIGHT) {
         state.meteors.splice(i, 1);
@@ -149,6 +164,11 @@
           player.y > getTerrainY(vent.x) - 100 && player.y < getTerrainY(vent.x)) {
         player.vx += Math.sign(player.x - vent.x || 1) * 55 * dt;
         player.vy -= 35 * dt;
+        if (state.hitCooldown === 0) {
+          state.hull = Math.max(0, state.hull - 12 * dt);
+          state.screenShake = Math.max(state.screenShake, 0.08);
+          if (state.hull === 0) state.gameStatus = "gameover";
+        }
       }
     }
     if (thrusting) {
@@ -188,21 +208,20 @@
     context.fillStyle = sky;
     context.fillRect(0, 0, WIDTH, HEIGHT);
     drawSky();
+    context.save();
+    if (state.screenShake > 0) {
+      const intensity = state.screenShake * 14;
+      context.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
+    }
     drawMeteors();
     drawVents();
-    context.fillStyle = "#dce8f8";
-    context.font = "700 36px Trebuchet MS, sans-serif";
-    context.textAlign = "center";
-    context.fillText("MOON RESCUE", WIDTH / 2, HEIGHT / 2 - 12);
-    context.fillStyle = "#91a4c0";
-    context.font = "16px Trebuchet MS, sans-serif";
-    context.fillText("Preparing your lunar mission…", WIDTH / 2, HEIGHT / 2 + 22);
     drawTerrain();
     drawAstronauts();
     drawCanisters();
     drawSupplyPods();
     drawParticles();
     drawLander();
+    context.restore();
     drawHud();
     if (state.debug) drawDebug();
     drawOverlay();
@@ -375,6 +394,12 @@
     context.fillText(`CARRIED ${state.carried}`, 270, 42);
     context.fillText(`RESCUED ${state.rescued}`, 430, 42);
     context.fillText(`SCORE ${state.score}`, 620, 42);
+    context.fillStyle = "#324055";
+    context.fillRect(770, 28, 140, 10);
+    context.fillStyle = state.hull < 30 ? "#ff586b" : "#71a6e8";
+    context.fillRect(770, 28, 140 * state.hull / 100, 10);
+    context.fillStyle = "#edf4ff";
+    context.fillText(`HULL ${Math.ceil(state.hull)}%`, 770, 56);
   }
 
   function drawDebug() {
@@ -427,6 +452,9 @@
     state.gameStatus = "playing";
     state.player = { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34, landed: false };
     state.oxygen = 100;
+    state.hull = 100;
+    state.screenShake = 0;
+    state.hitCooldown = 0;
     state.carried = 0;
     state.rescued = 0;
     state.score = 0;
