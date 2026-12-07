@@ -45,7 +45,9 @@
     ],
     canisters: [{ x: 320, y: 430, collected: false }, { x: 630, y: 430, collected: false }],
     supplyPods: [],
-    nextSupplyDrop: 18
+    nextSupplyDrop: 18,
+    meteors: [],
+    nextMeteor: 14
   };
 
   function resizeCanvas() {
@@ -124,6 +126,21 @@
         state.supplyPods.splice(i, 1);
       }
     }
+    if (state.elapsed >= state.nextMeteor) {
+      state.meteors.push({ x: Math.random() * WIDTH, y: -12, vx: (Math.random() - 0.5) * 55, vy: 90 });
+      state.nextMeteor = state.elapsed + 20;
+    }
+    for (let i = state.meteors.length - 1; i >= 0; i -= 1) {
+      const meteor = state.meteors[i];
+      meteor.x += meteor.vx * dt;
+      meteor.y += meteor.vy * dt;
+      if (Math.hypot(player.x - meteor.x, player.y - meteor.y) < 24) {
+        state.gameStatus = "gameover";
+        state.meteors.splice(i, 1);
+      } else if (meteor.y > HEIGHT) {
+        state.meteors.splice(i, 1);
+      }
+    }
     if (thrusting) {
       const direction = keys.has("ArrowUp") || keys.has("w") ? "up" :
         keys.has("ArrowLeft") || keys.has("a") ? "left" : "right";
@@ -161,6 +178,7 @@
     context.fillStyle = sky;
     context.fillRect(0, 0, WIDTH, HEIGHT);
     drawSky();
+    drawMeteors();
     context.fillStyle = "#dce8f8";
     context.font = "700 36px Trebuchet MS, sans-serif";
     context.textAlign = "center";
@@ -201,6 +219,31 @@
     context.ellipse(778, 112, 16, 8, -0.5, 0, Math.PI * 2);
     context.ellipse(802, 143, 12, 6, 0.6, 0, Math.PI * 2);
     context.fill();
+  }
+
+  function drawMeteors() {
+    for (const meteor of state.meteors) {
+      context.strokeStyle = "rgba(255, 124, 112, .35)";
+      context.setLineDash([5, 6]);
+      context.beginPath();
+      context.moveTo(meteor.x, meteor.y);
+      context.lineTo(meteor.x + meteor.vx * 1.2, meteor.y + 110);
+      context.stroke();
+      context.setLineDash([]);
+      if (meteor.y < 55) {
+        context.fillStyle = "rgba(255, 104, 120, .72)";
+        context.beginPath();
+        context.moveTo(meteor.x + meteor.vx, 74);
+        context.lineTo(meteor.x + meteor.vx - 7, 85);
+        context.lineTo(meteor.x + meteor.vx + 7, 85);
+        context.closePath();
+        context.fill();
+      }
+      context.fillStyle = "#ffb17a";
+      context.beginPath();
+      context.arc(meteor.x, meteor.y, 6, 0, Math.PI * 2);
+      context.fill();
+    }
   }
 
   function drawAstronauts() {
@@ -363,6 +406,8 @@
     state.particles.length = 0;
     state.supplyPods.length = 0;
     state.nextSupplyDrop = state.elapsed + 18;
+    state.meteors.length = 0;
+    state.nextMeteor = state.elapsed + 14;
     state.astronauts.forEach(astronaut => { astronaut.rescued = false; });
     state.canisters.forEach(canister => { canister.collected = false; });
     keys.clear();
