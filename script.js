@@ -8,6 +8,8 @@
   const context = canvas.getContext("2d");
   const keys = new Set();
   const savedRecords = loadRecords();
+  let audioContext = null;
+  let muted = false;
   const state = {
     gameStatus: "title",
     elapsed: 0,
@@ -26,6 +28,7 @@
     ],
     touchdown: null,
     oxygen: 100,
+    lowOxygenTimer: 0,
     hull: 100,
     wave: 1,
     maxWaves: 3,
@@ -63,6 +66,29 @@
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
 
+  function playTone(frequency, duration, type, volume) {
+    if (muted) return;
+    if (!window.AudioContext) {
+      console.warn("Moon Rescue sound is unavailable in this browser.");
+      return;
+    }
+    if (!audioContext) audioContext = new window.AudioContext();
+    if (audioContext.state === "suspended") {
+      audioContext.resume().catch(error => console.warn("Moon Rescue audio could not resume.", error));
+    }
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(volume, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
+
   function update(dt) {
     state.elapsed += dt;
     if (state.gameStatus !== "playing") return;
@@ -74,7 +100,17 @@
     const thrusting = keys.has("ArrowLeft") || keys.has("a") || keys.has("ArrowRight") ||
       keys.has("d") || keys.has("ArrowUp") || keys.has("w");
     state.oxygen = Math.max(0, state.oxygen - (0.32 + state.carried * 0.11 + (thrusting ? 0.22 : 0)) * dt);
-    if (state.oxygen === 0) state.gameStatus = "gameover";
+    if (state.oxygen === 0) {
+      state.gameStatus = "gameover";
+      playTone(74, 0.45, "sawtooth", 0.06);
+    }
+    if (state.oxygen < 25) {
+      state.lowOxygenTimer += dt;
+      if (state.lowOxygenTimer >= 1.2) {
+        state.lowOxygenTimer = 0;
+        playTone(620, 0.12, "sine", 0.025);
+      }
+    }
     player.vy += 34 * dt;
     if (keys.has("ArrowLeft") || keys.has("a")) player.vx -= thrust / mass * dt;
     if (keys.has("ArrowRight") || keys.has("d")) player.vx += thrust / mass * dt;
@@ -111,6 +147,8 @@
         state.rescued += state.carried;
         state.score += Math.floor(state.carried * 250 * multiplier);
         if (impactSpeed < 10) state.score += 100;
+        playTone(500, 0.13, "sine", 0.045);
+        playTone(680, 0.2, "sine", 0.04);
         updateRecords();
         state.carried = 0;
         state.oxygen = Math.min(100, state.oxygen + 12);
@@ -144,6 +182,7 @@
       if (!canister.collected && Math.hypot(player.x - canister.x, player.y - canisterY) < 24) {
         canister.collected = true;
         state.oxygen = Math.min(100, state.oxygen + 35);
+        playTone(760, 0.2, "sine", 0.05);
       }
     }
     if (state.elapsed >= state.nextSupplyDrop) {
@@ -172,6 +211,7 @@
           state.hull = Math.max(0, state.hull - 30);
           state.hitCooldown = 0.8;
           state.screenShake = 0.3;
+          playTone(110, 0.3, "triangle", 0.06);
           if (state.hull === 0) state.gameStatus = "gameover";
         }
         state.meteors.splice(i, 1);
@@ -425,6 +465,7 @@
     context.fillStyle = "#edf4ff";
     context.fillText(`HULL ${Math.ceil(state.hull)}%`, 770, 56);
     context.fillText(`BEST ${state.bestScore}`, 852, 56);
+    context.fillText(muted ? "MUTED" : "M SOUND", 842, 42);
   }
 
   function drawDebug() {
@@ -503,6 +544,7 @@
     state.gameStatus = "playing";
     state.player = { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34, landed: false };
     state.oxygen = 100;
+    state.lowOxygenTimer = 0;
     state.hull = 100;
     state.wave = 1;
     state.screenShake = 0;
@@ -634,6 +676,7 @@
     if (key === " " || key.startsWith("Arrow")) event.preventDefault();
     if (event.repeat) return;
     if (key === "r") { resetRun(); return; }
+    if (key === "m") { muted = !muted; return; }
     if (key === "h") { state.debug = !state.debug; return; }
     if (key === "p" && state.gameStatus !== "title" && state.gameStatus !== "gameover") {
       state.gameStatus = state.gameStatus === "paused" ? "playing" : "paused";
@@ -641,7 +684,12 @@
       return;
     }
     if ((key === "Enter" || key === " ") && state.gameStatus === "title") resetRun();
-    else if (state.gameStatus === "playing") keys.add(key);
+    else if (state.gameStatus === "playing") {
+      if (!keys.has(key) && ["ArrowUp", "w", "ArrowLeft", "a", "ArrowRight", "d"].includes(key)) {
+        playTone(82, 0.12, "sawtooth", 0.018);
+      }
+      keys.add(key);
+    }
   });
   window.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
   window.addEventListener("resize", resizeCanvas);
