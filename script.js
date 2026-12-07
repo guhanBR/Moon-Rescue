@@ -14,7 +14,8 @@
     player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34 },
     groundY: 450,
     homePad: { x: 420, width: 120 },
-    touchdown: null
+    touchdown: null,
+    oxygen: 100
   };
 
   function resizeCanvas() {
@@ -28,6 +29,10 @@
     state.elapsed += dt;
     const player = state.player;
     const thrust = 190;
+    const thrusting = keys.has("ArrowLeft") || keys.has("a") || keys.has("ArrowRight") ||
+      keys.has("d") || keys.has("ArrowUp") || keys.has("w");
+    state.oxygen = Math.max(0, state.oxygen - (0.32 + (thrusting ? 0.22 : 0)) * dt);
+    if (state.oxygen === 0) state.gameStatus = "gameover";
     player.vy += 34 * dt;
     if (keys.has("ArrowLeft") || keys.has("a")) player.vx -= thrust * dt;
     if (keys.has("ArrowRight") || keys.has("d")) player.vx += thrust * dt;
