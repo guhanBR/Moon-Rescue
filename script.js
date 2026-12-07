@@ -43,7 +43,9 @@
       { x: 720, y: 432, rescued: false },
       { x: 840, y: 432, rescued: false }
     ],
-    canisters: [{ x: 320, y: 430, collected: false }, { x: 630, y: 430, collected: false }]
+    canisters: [{ x: 320, y: 430, collected: false }, { x: 630, y: 430, collected: false }],
+    supplyPods: [],
+    nextSupplyDrop: 18
   };
 
   function resizeCanvas() {
@@ -109,6 +111,19 @@
         state.oxygen = Math.min(100, state.oxygen + 35);
       }
     }
+    if (state.elapsed >= state.nextSupplyDrop) {
+      state.supplyPods.push({ x: 230 + Math.random() * 500, y: 70 });
+      state.nextSupplyDrop = state.elapsed + 42;
+    }
+    for (let i = state.supplyPods.length - 1; i >= 0; i -= 1) {
+      const pod = state.supplyPods[i];
+      const surfaceY = getTerrainY(pod.x) - 18;
+      pod.y = Math.min(surfaceY, pod.y + 24 * dt);
+      if (Math.hypot(player.x - pod.x, player.y - pod.y) < 30 || pod.y >= surfaceY) {
+        state.canisters.push({ x: pod.x, y: surfaceY - 10, collected: false });
+        state.supplyPods.splice(i, 1);
+      }
+    }
     if (thrusting) {
       const direction = keys.has("ArrowUp") || keys.has("w") ? "up" :
         keys.has("ArrowLeft") || keys.has("a") ? "left" : "right";
@@ -156,6 +171,7 @@
     drawTerrain();
     drawAstronauts();
     drawCanisters();
+    drawSupplyPods();
     drawParticles();
     drawLander();
     drawHud();
@@ -233,6 +249,23 @@
       context.fillRect(canister.x - 4, y - 6, 8, 3);
       context.fillStyle = "#8de2ef";
       context.fillRect(canister.x - 3, y - 14, 6, 4);
+    }
+  }
+
+  function drawSupplyPods() {
+    for (const pod of state.supplyPods) {
+      context.strokeStyle = "rgba(235, 239, 255, .8)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(pod.x - 14, pod.y - 22); context.lineTo(pod.x - 4, pod.y - 3);
+      context.moveTo(pod.x + 14, pod.y - 22); context.lineTo(pod.x + 4, pod.y - 3);
+      context.stroke();
+      context.fillStyle = "#dfe9ff";
+      context.beginPath();
+      context.arc(pod.x, pod.y - 23, 16, Math.PI, 0);
+      context.fill();
+      context.fillStyle = "#f0ac62";
+      context.fillRect(pod.x - 7, pod.y - 8, 14, 14);
     }
   }
 
@@ -328,6 +361,8 @@
     state.score = 0;
     state.touchdown = null;
     state.particles.length = 0;
+    state.supplyPods.length = 0;
+    state.nextSupplyDrop = state.elapsed + 18;
     state.astronauts.forEach(astronaut => { astronaut.rescued = false; });
     state.canisters.forEach(canister => { canister.collected = false; });
     keys.clear();
