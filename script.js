@@ -22,6 +22,7 @@
     oxygen: 100,
     rescued: 0,
     score: 0,
+    particles: [],
     stars: Array.from({ length: 110 }, (_, index) => ({
       x: (index * 127 + 41) % WIDTH,
       y: (index * 71 + 19) % 375,
@@ -71,6 +72,9 @@
       const onPad = feet[0] >= state.homePad.x && feet[2] <= state.homePad.x + state.homePad.width;
       const levelSurface = Math.max(...feet.map(getTerrainY)) - contactY <= 5;
       state.touchdown = { impactSpeed, safe: onPad && levelSurface && Math.abs(player.vx) <= 24 && Math.abs(player.vy) <= 32 };
+      for (let i = 0; i < 10; i += 1) {
+        emitParticle(player.x, contactY - 2, (Math.random() - 0.5) * 70, -Math.random() * 28, "#c8b99a", 0.55);
+      }
       player.y = contactY - player.height / 2;
       player.vx = 0;
       player.vy = 0;
@@ -99,6 +103,21 @@
         state.oxygen = Math.min(100, state.oxygen + 35);
       }
     }
+    if (thrusting) {
+      const direction = keys.has("ArrowUp") || keys.has("w") ? "up" :
+        keys.has("ArrowLeft") || keys.has("a") ? "left" : "right";
+      if (direction === "up") emitParticle(player.x, player.y + 15, (Math.random() - 0.5) * 28, 55 + Math.random() * 45, "#ffbd68", 0.35);
+      else emitParticle(player.x + (direction === "left" ? 14 : -14), player.y, direction === "left" ? 65 : -65, (Math.random() - 0.5) * 28, "#ffbd68", 0.3);
+    }
+    if (player.y + player.height / 2 > contactY - 24 && Math.abs(player.vx) > 12) {
+      emitParticle(player.x, contactY - 2, -player.vx * 0.2, -4 - Math.random() * 8, "#c8b99a", 0.7);
+    }
+    for (const particle of state.particles) {
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.life -= dt;
+    }
+    state.particles = state.particles.filter(particle => particle.life > 0);
   }
 
   function getTerrainY(x) {
@@ -131,6 +150,7 @@
     drawTerrain();
     drawAstronauts();
     drawCanisters();
+    drawParticles();
     drawLander();
     drawHud();
     drawOverlay();
@@ -209,6 +229,22 @@
     }
   }
 
+  function emitParticle(x, y, vx, vy, color, life) {
+    if (state.particles.length >= 180) state.particles.shift();
+    state.particles.push({ x, y, vx, vy, color, life, maxLife: life, size: 2 + Math.random() * 2 });
+  }
+
+  function drawParticles() {
+    for (const particle of state.particles) {
+      context.globalAlpha = particle.life / particle.maxLife;
+      context.fillStyle = particle.color;
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.globalAlpha = 1;
+  }
+
   function drawHud() {
     const oxygen = state.oxygen;
     const low = oxygen < 25;
@@ -257,6 +293,7 @@
     state.rescued = 0;
     state.score = 0;
     state.touchdown = null;
+    state.particles.length = 0;
     state.astronauts.forEach(astronaut => { astronaut.rescued = false; });
     state.canisters.forEach(canister => { canister.collected = false; });
     keys.clear();
