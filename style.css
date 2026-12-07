@@ -30,9 +30,16 @@ h1 span { color: #8de2ef; }
 .game-frame { overflow: hidden; border: 1px solid rgba(157, 188, 231, .28); border-radius: 12px; background: #090f1d; box-shadow: 0 24px 80px rgba(0, 0, 0, .48); }
 canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
 .footer-note { margin: 12px 2px 0; letter-spacing: .12em; }
+.touch-controls { display: none; justify-content: center; gap: 12px; margin-top: 12px; }
+.touch-controls button { width: 58px; height: 48px; border: 1px solid #536984; border-radius: 10px; background: #182438; color: #e8f4ff; font-size: 22px; touch-action: none; }
+.touch-controls button:active { background: #2b5069; }
 
 @media (max-width: 540px) {
   body { padding: 14px; align-content: center; }
   .masthead { align-items: flex-start; flex-direction: column-reverse; gap: 4px; }
   .footer-note { font-size: 9px; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .touch-controls { display: flex; }
 }

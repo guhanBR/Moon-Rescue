@@ -7,6 +7,7 @@
   const canvas = document.querySelector("#game");
   const context = canvas.getContext("2d");
   const keys = new Set();
+  const controlButtons = document.querySelectorAll("[data-control]");
   const savedRecords = loadRecords();
   let audioContext = null;
   let muted = false;
@@ -728,6 +729,24 @@
     }
   });
   window.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
+  for (const button of controlButtons) {
+    const key = button.dataset.control;
+    button.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      if (state.gameStatus !== "playing") return;
+      button.setPointerCapture(event.pointerId);
+      keys.add(key);
+      playTone(82, 0.12, "sawtooth", 0.018);
+    });
+    const release = () => keys.delete(key);
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+  }
+  canvas.addEventListener("pointerdown", () => {
+    if (state.gameStatus === "title") resetRun();
+  });
+  window.addEventListener("blur", () => keys.clear());
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
   window.requestAnimationFrame(frame);
