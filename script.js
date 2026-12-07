@@ -32,6 +32,7 @@
     hitCooldown: 0,
     rescued: 0,
     score: 0,
+    combo: 0,
     particles: [],
     debug: false,
     stars: Array.from({ length: 110 }, (_, index) => ({
@@ -95,17 +96,22 @@
         player.vy = 0;
         player.landed = true;
       } else {
+        state.combo = 0;
         state.hull = Math.max(0, state.hull - Math.max(20, impactSpeed * 0.9));
         state.screenShake = 0.28;
         player.vy = -28;
         if (state.hull === 0) state.gameStatus = "gameover";
       }
       if (state.touchdown.safe && state.carried > 0) {
+        state.combo += 1;
+        const multiplier = 1 + Math.min(state.combo - 1, 4) * 0.25;
         state.rescued += state.carried;
-        state.score += state.carried * 250;
+        state.score += Math.floor(state.carried * 250 * multiplier);
+        if (impactSpeed < 10) state.score += 100;
         state.carried = 0;
         state.oxygen = Math.min(100, state.oxygen + 12);
         if (state.astronauts.every(astronaut => astronaut.rescued)) {
+          state.score += Math.floor(state.oxygen * 10);
           if (state.wave >= state.maxWaves) {
             state.gameStatus = "victory";
           } else {
@@ -405,6 +411,7 @@
     context.fillText(`RESCUED ${state.rescued}`, 430, 42);
     context.fillText(`SCORE ${state.score}`, 620, 42);
     context.fillText(`WAVE ${state.wave}/${state.maxWaves}`, 690, 42);
+    if (state.combo > 1) context.fillText(`COMBO x${(1 + Math.min(state.combo - 1, 4) * 0.25).toFixed(2)}`, 690, 57);
     context.fillStyle = "#324055";
     context.fillRect(770, 28, 140, 10);
     context.fillStyle = state.hull < 30 ? "#ff586b" : "#71a6e8";
@@ -472,6 +479,7 @@
     state.carried = 0;
     state.rescued = 0;
     state.score = 0;
+    state.combo = 0;
     state.touchdown = null;
     state.particles.length = 0;
     state.supplyPods.length = 0;
