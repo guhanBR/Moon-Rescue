@@ -12,7 +12,11 @@
     elapsed: 0,
     lastFrame: 0,
     player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34, landed: false },
-    groundY: 450,
+    terrain: [
+      { x: 0, y: 430 }, { x: 85, y: 409 }, { x: 155, y: 437 }, { x: 255, y: 446 },
+      { x: 340, y: 421 }, { x: 420, y: 450 }, { x: 540, y: 450 }, { x: 625, y: 426 },
+      { x: 715, y: 445 }, { x: 805, y: 408 }, { x: 890, y: 438 }, { x: 960, y: 423 }
+    ],
     homePad: { x: 420, width: 120 },
     touchdown: null,
     oxygen: 100,
@@ -53,11 +57,12 @@
     player.vy *= Math.pow(0.995, dt * 60);
     player.x = Math.max(player.width / 2, Math.min(WIDTH - player.width / 2, player.x + player.vx * dt));
     player.y = Math.max(player.height / 2, Math.min(HEIGHT - player.height / 2, player.y + player.vy * dt));
-    if (!player.landed && player.y + player.height / 2 >= state.groundY) {
+    const terrainY = getTerrainY(player.x);
+    if (!player.landed && player.y + player.height / 2 >= terrainY) {
       const impactSpeed = Math.hypot(player.vx, player.vy);
       const onPad = player.x >= state.homePad.x && player.x <= state.homePad.x + state.homePad.width;
       state.touchdown = { impactSpeed, safe: onPad && Math.abs(player.vx) <= 24 && Math.abs(player.vy) <= 32 };
-      player.y = state.groundY - player.height / 2;
+      player.y = terrainY - player.height / 2;
       player.vx = 0;
       player.vy = 0;
       player.landed = true;
@@ -83,6 +88,19 @@
         state.oxygen = Math.min(100, state.oxygen + 35);
       }
     }
+  }
+
+  function getTerrainY(x) {
+    const points = state.terrain;
+    for (let i = 1; i < points.length; i += 1) {
+      if (x <= points[i].x) {
+        const left = points[i - 1];
+        const right = points[i];
+        const t = (x - left.x) / (right.x - left.x);
+        return left.y + (right.y - left.y) * t;
+      }
+    }
+    return points[points.length - 1].y;
   }
 
   function draw() {
@@ -192,16 +210,23 @@
   function drawTerrain() {
     const pad = state.homePad;
     context.fillStyle = "#5b6070";
-    context.fillRect(0, state.groundY, WIDTH, HEIGHT - state.groundY);
+    context.beginPath();
+    context.moveTo(0, HEIGHT);
+    context.lineTo(0, getTerrainY(0));
+    for (const point of state.terrain) context.lineTo(point.x, point.y);
+    context.lineTo(WIDTH, HEIGHT);
+    context.closePath();
+    context.fill();
     context.fillStyle = "#c8d0d9";
-    context.fillRect(pad.x, state.groundY - 5, pad.width, 5);
+    const padY = getTerrainY(pad.x + pad.width / 2);
+    context.fillRect(pad.x, padY - 5, pad.width, 5);
     context.strokeStyle = "#818a9a";
     context.lineWidth = 2;
     context.beginPath();
-    context.moveTo(pad.x + 14, state.groundY - 4);
-    context.lineTo(pad.x + 25, state.groundY - 16);
-    context.moveTo(pad.x + pad.width - 14, state.groundY - 4);
-    context.lineTo(pad.x + pad.width - 25, state.groundY - 16);
+    context.moveTo(pad.x + 14, padY - 4);
+    context.lineTo(pad.x + 25, padY - 16);
+    context.moveTo(pad.x + pad.width - 14, padY - 4);
+    context.lineTo(pad.x + pad.width - 25, padY - 16);
     context.stroke();
   }
 
