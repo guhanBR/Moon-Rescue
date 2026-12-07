@@ -192,10 +192,18 @@
     for (const canister of state.canisters) {
       if (canister.collected) continue;
       const y = getTerrainY(canister.x) - 10;
+      context.globalAlpha = 0.18 + (Math.sin(state.elapsed * 3 + canister.x) + 1) * 0.12;
+      context.fillStyle = "#69e5f6";
+      context.beginPath();
+      context.arc(canister.x, y - 1, 16 + Math.sin(state.elapsed * 3 + canister.x) * 2, 0, Math.PI * 2);
+      context.fill();
+      context.globalAlpha = 1;
       context.fillStyle = "#8de2ef";
-      context.fillRect(canister.x - 6, y - 10, 12, 19);
+      context.fillRect(canister.x - 7, y - 10, 14, 19);
+      context.fillStyle = "#41788c";
+      context.fillRect(canister.x - 5, y - 8, 10, 15);
       context.fillStyle = "#d9f9ff";
-      context.fillRect(canister.x - 4, y - 7, 8, 3);
+      context.fillRect(canister.x - 4, y - 6, 8, 3);
       context.fillStyle = "#8de2ef";
       context.fillRect(canister.x - 3, y - 14, 6, 4);
     }
@@ -267,6 +275,13 @@
     context.fillStyle = "#c8d0d9";
     const padY = getTerrainY(pad.x + pad.width / 2);
     context.fillRect(pad.x, padY - 5, pad.width, 5);
+    const nearPad = Math.abs(state.player.x - (pad.x + pad.width / 2)) < pad.width / 2 + 28;
+    const safe = nearPad && Math.abs(state.player.vx) < 24 && Math.abs(state.player.vy) < 32;
+    const beaconColor = safe ? "#7ce6b2" : state.carried > 0 && Math.sin(state.elapsed * 6) > 0 ? "#ffc66d" : "#6f8ca9";
+    context.fillStyle = beaconColor;
+    context.beginPath();
+    context.arc(pad.x + pad.width / 2, padY - 13, 4, 0, Math.PI * 2);
+    context.fill();
     context.strokeStyle = "#818a9a";
     context.lineWidth = 2;
     context.beginPath();
