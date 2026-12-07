@@ -11,11 +11,13 @@
     gameStatus: "title",
     elapsed: 0,
     lastFrame: 0,
-    player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34 },
+    player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34, landed: false },
     groundY: 450,
     homePad: { x: 420, width: 120 },
     touchdown: null,
     oxygen: 100,
+    rescued: 0,
+    score: 0,
     carried: 0,
     maxCarry: 3,
     astronauts: [
@@ -48,14 +50,22 @@
     player.vy *= Math.pow(0.995, dt * 60);
     player.x = Math.max(player.width / 2, Math.min(WIDTH - player.width / 2, player.x + player.vx * dt));
     player.y = Math.max(player.height / 2, Math.min(HEIGHT - player.height / 2, player.y + player.vy * dt));
-    if (player.y + player.height / 2 >= state.groundY) {
+    if (!player.landed && player.y + player.height / 2 >= state.groundY) {
       const impactSpeed = Math.hypot(player.vx, player.vy);
       const onPad = player.x >= state.homePad.x && player.x <= state.homePad.x + state.homePad.width;
       state.touchdown = { impactSpeed, safe: onPad && Math.abs(player.vx) <= 24 && Math.abs(player.vy) <= 32 };
       player.y = state.groundY - player.height / 2;
       player.vx = 0;
       player.vy = 0;
-      if (!state.touchdown.safe) state.gameStatus = "gameover";
+      player.landed = true;
+      if (state.touchdown.safe && state.carried > 0) {
+        state.rescued += state.carried;
+        state.score += state.carried * 250;
+        state.carried = 0;
+        state.oxygen = Math.min(100, state.oxygen + 12);
+      } else if (!state.touchdown.safe) {
+        state.gameStatus = "gameover";
+      }
     }
     for (const astronaut of state.astronauts) {
       if (!astronaut.rescued && state.carried < state.maxCarry &&
