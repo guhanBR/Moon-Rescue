@@ -47,7 +47,8 @@
     supplyPods: [],
     nextSupplyDrop: 18,
     meteors: [],
-    nextMeteor: 14
+    nextMeteor: 14,
+    vents: [{ x: 280, timer: 0 }, { x: 680, timer: 7 }]
   };
 
   function resizeCanvas() {
@@ -141,6 +142,15 @@
         state.meteors.splice(i, 1);
       }
     }
+    for (const vent of state.vents) {
+      vent.timer += dt;
+      const phase = Math.floor(vent.timer / 6) % 3;
+      if (phase === 2 && Math.abs(player.x - vent.x) < 52 &&
+          player.y > getTerrainY(vent.x) - 100 && player.y < getTerrainY(vent.x)) {
+        player.vx += Math.sign(player.x - vent.x || 1) * 55 * dt;
+        player.vy -= 35 * dt;
+      }
+    }
     if (thrusting) {
       const direction = keys.has("ArrowUp") || keys.has("w") ? "up" :
         keys.has("ArrowLeft") || keys.has("a") ? "left" : "right";
@@ -179,6 +189,7 @@
     context.fillRect(0, 0, WIDTH, HEIGHT);
     drawSky();
     drawMeteors();
+    drawVents();
     context.fillStyle = "#dce8f8";
     context.font = "700 36px Trebuchet MS, sans-serif";
     context.textAlign = "center";
@@ -243,6 +254,23 @@
       context.beginPath();
       context.arc(meteor.x, meteor.y, 6, 0, Math.PI * 2);
       context.fill();
+    }
+  }
+
+  function drawVents() {
+    for (const vent of state.vents) {
+      const phase = Math.floor(vent.timer / 6) % 3;
+      const surfaceY = getTerrainY(vent.x);
+      if (phase === 0) continue;
+      context.strokeStyle = phase === 1 ? "#e8a65d" : "#b9dbe8";
+      context.lineWidth = phase === 1 ? 2 : 5;
+      context.globalAlpha = phase === 1 ? 0.65 : 0.45 + Math.sin(state.elapsed * 16) * 0.15;
+      context.beginPath();
+      context.moveTo(vent.x, surfaceY);
+      context.quadraticCurveTo(vent.x - 18, surfaceY - 38, vent.x, surfaceY - 72);
+      context.quadraticCurveTo(vent.x + 18, surfaceY - 38, vent.x, surfaceY);
+      context.stroke();
+      context.globalAlpha = 1;
     }
   }
 
@@ -408,6 +436,7 @@
     state.nextSupplyDrop = state.elapsed + 18;
     state.meteors.length = 0;
     state.nextMeteor = state.elapsed + 14;
+    state.vents.forEach((vent, index) => { vent.timer = index * 7; });
     state.astronauts.forEach(astronaut => { astronaut.rescued = false; });
     state.canisters.forEach(canister => { canister.collected = false; });
     keys.clear();
