@@ -270,20 +270,43 @@
 
   function drawLander() {
     const { x, y } = state.player;
+    const flicker = 8 + Math.sin(state.elapsed * 34) * 3;
+    if (keys.has("ArrowUp") || keys.has("w")) drawFlame(x, y + 10, x - 5, y + flicker + 10, x + 5, y + flicker + 10);
+    if (keys.has("ArrowLeft") || keys.has("a")) drawFlame(x + 13, y, x + flicker + 13, y - 4, x + flicker + 13, y + 4);
+    if (keys.has("ArrowRight") || keys.has("d")) drawFlame(x - 13, y, x - flicker - 13, y - 4, x - flicker - 13, y + 4);
     context.fillStyle = "#d9e3ed";
-    context.fillRect(x - 11, y - 11, 22, 20);
-    context.fillStyle = "#7de0e8";
     context.beginPath();
-    context.arc(x, y - 4, 5, Math.PI, 0);
+    context.moveTo(x - 12, y - 8); context.lineTo(x - 8, y - 15);
+    context.lineTo(x + 8, y - 15); context.lineTo(x + 12, y - 8);
+    context.lineTo(x + 10, y + 9); context.lineTo(x - 10, y + 9);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#244b68";
+    context.beginPath();
+    context.ellipse(x, y - 6, 6, 5, 0, Math.PI, Math.PI * 2);
     context.fill();
     context.strokeStyle = "#d9e3ed";
     context.lineWidth = 2;
     context.beginPath();
-    context.moveTo(x - 10, y + 8); context.lineTo(x - 16, y + 16);
-    context.moveTo(x + 10, y + 8); context.lineTo(x + 16, y + 16);
-    context.moveTo(x - 18, y + 16); context.lineTo(x - 12, y + 16);
-    context.moveTo(x + 12, y + 16); context.lineTo(x + 18, y + 16);
+    context.moveTo(x - 8, y + 8); context.lineTo(x - 15, y + 17);
+    context.moveTo(x + 8, y + 8); context.lineTo(x + 15, y + 17);
+    context.moveTo(x - 18, y + 17); context.lineTo(x - 12, y + 17);
+    context.moveTo(x + 12, y + 17); context.lineTo(x + 18, y + 17);
     context.stroke();
+    context.fillStyle = "#ffe69a";
+    context.fillRect(x - 15, y + 1, 3, 3);
+    context.fillRect(x + 12, y + 1, 3, 3);
+  }
+
+  function drawFlame(tipX, tipY, baseLeftX, baseLeftY, baseRightX, baseRightY) {
+    context.fillStyle = "#ffb65c";
+    context.strokeStyle = "#d9e3ed";
+    context.beginPath();
+    context.moveTo(baseLeftX, baseLeftY);
+    context.lineTo(tipX, tipY);
+    context.lineTo(baseRightX, baseRightY);
+    context.closePath();
+    context.fill();
   }
 
   function frame(timestamp) {
