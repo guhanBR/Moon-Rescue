@@ -13,11 +13,16 @@
     lastFrame: 0,
     player: { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34, landed: false },
     terrain: [
-      { x: 0, y: 430 }, { x: 85, y: 409 }, { x: 155, y: 437 }, { x: 255, y: 446 },
+      { x: 0, y: 430 }, { x: 65, y: 414 }, { x: 145, y: 414 }, { x: 190, y: 437 }, { x: 255, y: 446 },
       { x: 340, y: 421 }, { x: 420, y: 450 }, { x: 540, y: 450 }, { x: 625, y: 426 },
-      { x: 715, y: 445 }, { x: 805, y: 408 }, { x: 890, y: 438 }, { x: 960, y: 423 }
+      { x: 715, y: 445 }, { x: 760, y: 425 }, { x: 840, y: 425 }, { x: 890, y: 438 }, { x: 960, y: 423 }
     ],
     homePad: { x: 420, width: 120 },
+    pads: [
+      { x: 65, width: 80, name: "NORTH OUTPOST" },
+      { x: 420, width: 120, name: "HOME AIRLOCK" },
+      { x: 760, width: 80, name: "EAST OUTPOST" }
+    ],
     touchdown: null,
     oxygen: 100,
     rescued: 0,
@@ -70,7 +75,7 @@
     const contactY = Math.min(...feet.map(getTerrainY));
     if (!player.landed && player.y + player.height / 2 >= contactY) {
       const impactSpeed = Math.hypot(player.vx, player.vy);
-      const onPad = feet[0] >= state.homePad.x && feet[2] <= state.homePad.x + state.homePad.width;
+      const onPad = state.pads.some(pad => feet[0] >= pad.x && feet[2] <= pad.x + pad.width);
       const levelSurface = Math.max(...feet.map(getTerrainY)) - contactY <= 5;
       state.touchdown = { impactSpeed, safe: onPad && levelSurface && Math.abs(player.vx) <= 24 && Math.abs(player.vy) <= 32 };
       for (let i = 0; i < 10; i += 1) {
@@ -329,7 +334,6 @@
   }
 
   function drawTerrain() {
-    const pad = state.homePad;
     context.fillStyle = "#5b6070";
     context.beginPath();
     context.moveTo(0, HEIGHT);
@@ -338,24 +342,30 @@
     context.lineTo(WIDTH, HEIGHT);
     context.closePath();
     context.fill();
-    context.fillStyle = "#c8d0d9";
-    const padY = getTerrainY(pad.x + pad.width / 2);
-    context.fillRect(pad.x, padY - 5, pad.width, 5);
-    const nearPad = Math.abs(state.player.x - (pad.x + pad.width / 2)) < pad.width / 2 + 28;
-    const safe = nearPad && Math.abs(state.player.vx) < 24 && Math.abs(state.player.vy) < 32;
-    const beaconColor = safe ? "#7ce6b2" : state.carried > 0 && Math.sin(state.elapsed * 6) > 0 ? "#ffc66d" : "#6f8ca9";
-    context.fillStyle = beaconColor;
-    context.beginPath();
-    context.arc(pad.x + pad.width / 2, padY - 13, 4, 0, Math.PI * 2);
-    context.fill();
-    context.strokeStyle = "#818a9a";
-    context.lineWidth = 2;
-    context.beginPath();
-    context.moveTo(pad.x + 14, padY - 4);
-    context.lineTo(pad.x + 25, padY - 16);
-    context.moveTo(pad.x + pad.width - 14, padY - 4);
-    context.lineTo(pad.x + pad.width - 25, padY - 16);
-    context.stroke();
+    for (const pad of state.pads) {
+      const padY = getTerrainY(pad.x + pad.width / 2);
+      context.fillStyle = "#c8d0d9";
+      context.fillRect(pad.x, padY - 5, pad.width, 5);
+      const nearPad = Math.abs(state.player.x - (pad.x + pad.width / 2)) < pad.width / 2 + 28;
+      const safe = nearPad && Math.abs(state.player.vx) < 24 && Math.abs(state.player.vy) < 32;
+      const beaconColor = safe ? "#7ce6b2" : state.carried > 0 && Math.sin(state.elapsed * 6) > 0 ? "#ffc66d" : "#6f8ca9";
+      context.fillStyle = beaconColor;
+      context.beginPath();
+      context.arc(pad.x + pad.width / 2, padY - 13, 4, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "#818a9a";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(pad.x + 12, padY - 4);
+      context.lineTo(pad.x + 22, padY - 15);
+      context.moveTo(pad.x + pad.width - 12, padY - 4);
+      context.lineTo(pad.x + pad.width - 22, padY - 15);
+      context.stroke();
+      context.fillStyle = "#9aa9bd";
+      context.font = "8px Trebuchet MS, sans-serif";
+      context.textAlign = "center";
+      context.fillText(pad.name, pad.x + pad.width / 2, padY - 21);
+    }
   }
 
   function drawLander() {
