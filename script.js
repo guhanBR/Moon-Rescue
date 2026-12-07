@@ -15,7 +15,14 @@
     groundY: 450,
     homePad: { x: 420, width: 120 },
     touchdown: null,
-    oxygen: 100
+    oxygen: 100,
+    carried: 0,
+    maxCarry: 3,
+    astronauts: [
+      { x: 180, y: 432, rescued: false },
+      { x: 720, y: 432, rescued: false },
+      { x: 840, y: 432, rescued: false }
+    ]
   };
 
   function resizeCanvas() {
@@ -50,6 +57,13 @@
       player.vy = 0;
       if (!state.touchdown.safe) state.gameStatus = "gameover";
     }
+    for (const astronaut of state.astronauts) {
+      if (!astronaut.rescued && state.carried < state.maxCarry &&
+          Math.hypot(player.x - astronaut.x, player.y - astronaut.y) < 27) {
+        astronaut.rescued = true;
+        state.carried += 1;
+      }
+    }
   }
 
   function draw() {
@@ -66,7 +80,26 @@
     context.font = "16px Trebuchet MS, sans-serif";
     context.fillText("Preparing your lunar mission…", WIDTH / 2, HEIGHT / 2 + 22);
     drawTerrain();
+    drawAstronauts();
     drawLander();
+  }
+
+  function drawAstronauts() {
+    for (const astronaut of state.astronauts) {
+      if (astronaut.rescued) continue;
+      context.fillStyle = "#f4d18a";
+      context.beginPath();
+      context.arc(astronaut.x, astronaut.y - 7, 5, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#dce8f8";
+      context.fillRect(astronaut.x - 4, astronaut.y - 2, 8, 10);
+      context.strokeStyle = "#dce8f8";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(astronaut.x - 4, astronaut.y + 8); context.lineTo(astronaut.x - 7, astronaut.y + 12);
+      context.moveTo(astronaut.x + 4, astronaut.y + 8); context.lineTo(astronaut.x + 7, astronaut.y + 12);
+      context.stroke();
+    }
   }
 
   function drawTerrain() {
