@@ -37,6 +37,7 @@
 
   function update(dt) {
     state.elapsed += dt;
+    if (state.gameStatus !== "playing") return;
     const player = state.player;
     const thrust = 190;
     const thrusting = keys.has("ArrowLeft") || keys.has("a") || keys.has("ArrowRight") ||
@@ -101,6 +102,7 @@
     drawCanisters();
     drawLander();
     drawHud();
+    drawOverlay();
   }
 
   function drawAstronauts() {
@@ -154,6 +156,38 @@
     context.fillText(`SCORE ${state.score}`, 620, 42);
   }
 
+  function drawOverlay() {
+    if (state.gameStatus === "playing") return;
+    context.fillStyle = "rgba(5, 9, 17, .72)";
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+    context.textAlign = "center";
+    context.fillStyle = "#eff5ff";
+    context.font = "700 36px Trebuchet MS, sans-serif";
+    const title = state.gameStatus === "title" ? "MOON RESCUE" :
+      state.gameStatus === "paused" ? "MISSION PAUSED" : "MISSION LOST";
+    context.fillText(title, WIDTH / 2, 218);
+    context.fillStyle = "#9fb2ca";
+    context.font = "16px Trebuchet MS, sans-serif";
+    const prompt = state.gameStatus === "title" ? "Press ENTER or SPACE to begin" :
+      state.gameStatus === "paused" ? "Press P to resume · R to restart" : "Press R to launch again";
+    context.fillText(prompt, WIDTH / 2, 254);
+    context.font = "13px Trebuchet MS, sans-serif";
+    context.fillText("THRUST  WASD / ARROWS     ·     PAUSE  P     ·     RESTART  R", WIDTH / 2, 294);
+  }
+
+  function resetRun() {
+    state.gameStatus = "playing";
+    state.player = { x: WIDTH / 2, y: 170, vx: 0, vy: 0, width: 28, height: 34, landed: false };
+    state.oxygen = 100;
+    state.carried = 0;
+    state.rescued = 0;
+    state.score = 0;
+    state.touchdown = null;
+    state.astronauts.forEach(astronaut => { astronaut.rescued = false; });
+    state.canisters.forEach(canister => { canister.collected = false; });
+    keys.clear();
+  }
+
   function drawTerrain() {
     const pad = state.homePad;
     context.fillStyle = "#5b6070";
@@ -196,7 +230,19 @@
     window.requestAnimationFrame(frame);
   }
 
-  window.addEventListener("keydown", event => keys.add(event.key.length === 1 ? event.key.toLowerCase() : event.key));
+  window.addEventListener("keydown", event => {
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === " " || key.startsWith("Arrow")) event.preventDefault();
+    if (event.repeat) return;
+    if (key === "r") { resetRun(); return; }
+    if (key === "p" && state.gameStatus !== "title" && state.gameStatus !== "gameover") {
+      state.gameStatus = state.gameStatus === "paused" ? "playing" : "paused";
+      keys.clear();
+      return;
+    }
+    if ((key === "Enter" || key === " ") && state.gameStatus === "title") resetRun();
+    else if (state.gameStatus === "playing") keys.add(key);
+  });
   window.addEventListener("keyup", event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
