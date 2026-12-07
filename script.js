@@ -7,6 +7,7 @@
   const canvas = document.querySelector("#game");
   const context = canvas.getContext("2d");
   const keys = new Set();
+  const savedRecords = loadRecords();
   const state = {
     gameStatus: "title",
     elapsed: 0,
@@ -32,6 +33,8 @@
     hitCooldown: 0,
     rescued: 0,
     score: 0,
+    bestScore: savedRecords.bestScore,
+    highestWave: savedRecords.highestWave,
     combo: 0,
     particles: [],
     debug: false,
@@ -108,10 +111,12 @@
         state.rescued += state.carried;
         state.score += Math.floor(state.carried * 250 * multiplier);
         if (impactSpeed < 10) state.score += 100;
+        updateRecords();
         state.carried = 0;
         state.oxygen = Math.min(100, state.oxygen + 12);
         if (state.astronauts.every(astronaut => astronaut.rescued)) {
           state.score += Math.floor(state.oxygen * 10);
+          updateRecords();
           if (state.wave >= state.maxWaves) {
             state.gameStatus = "victory";
           } else {
@@ -121,6 +126,7 @@
             state.player.landed = false;
             state.player.y -= 8;
             state.nextMeteor = state.elapsed + Math.max(8, 20 - state.wave * 2);
+            updateRecords();
           }
         }
       }
@@ -418,6 +424,7 @@
     context.fillRect(770, 28, 140 * state.hull / 100, 10);
     context.fillStyle = "#edf4ff";
     context.fillText(`HULL ${Math.ceil(state.hull)}%`, 770, 56);
+    context.fillText(`BEST ${state.bestScore}`, 852, 56);
   }
 
   function drawDebug() {
@@ -466,6 +473,30 @@
     context.fillText(prompt, WIDTH / 2, 254);
     context.font = "13px Trebuchet MS, sans-serif";
     context.fillText("THRUST  WASD / ARROWS     ·     PAUSE  P     ·     RESTART  R", WIDTH / 2, 294);
+    context.fillText(`BEST SCORE ${state.bestScore}     ·     HIGHEST WAVE ${state.highestWave}`, WIDTH / 2, 320);
+  }
+
+  function loadRecords() {
+    try {
+      return {
+        bestScore: Math.max(0, Number(window.localStorage.getItem("moonRescue.bestScore")) || 0),
+        highestWave: Math.max(1, Number(window.localStorage.getItem("moonRescue.highestWave")) || 1)
+      };
+    } catch (error) {
+      console.warn("Moon Rescue could not read saved records.", error);
+      return { bestScore: 0, highestWave: 1 };
+    }
+  }
+
+  function updateRecords() {
+    state.bestScore = Math.max(state.bestScore, state.score);
+    state.highestWave = Math.max(state.highestWave, state.wave);
+    try {
+      window.localStorage.setItem("moonRescue.bestScore", String(state.bestScore));
+      window.localStorage.setItem("moonRescue.highestWave", String(state.highestWave));
+    } catch (error) {
+      console.warn("Moon Rescue could not save records.", error);
+    }
   }
 
   function resetRun() {
