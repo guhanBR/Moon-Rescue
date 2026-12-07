@@ -54,7 +54,7 @@
     carried: 0,
     maxCarry: 3,
     astronauts: createCrew(1),
-    canisters: [{ x: 320, y: 430, collected: false }, { x: 630, y: 430, collected: false }],
+    canisters: createCanisters(),
     supplyPods: [],
     nextSupplyDrop: 18,
     meteors: [],
@@ -137,14 +137,20 @@
       state.lowOxygenWarned = false;
       state.lowOxygenTimer = 0;
     }
-    player.vy += 34 * dt;
-    if (keys.has("ArrowLeft") || keys.has("a")) player.vx -= thrust / mass * dt;
-    if (keys.has("ArrowRight") || keys.has("d")) player.vx += thrust / mass * dt;
-    if (keys.has("ArrowUp") || keys.has("w")) player.vy -= thrust / mass * dt;
-    player.vx *= Math.pow(0.985, dt * 60);
-    player.vy *= Math.pow(0.995, dt * 60);
-    player.x = Math.max(player.width / 2, Math.min(WIDTH - player.width / 2, player.x + player.vx * dt));
-    player.y = Math.max(player.height / 2, Math.min(HEIGHT - player.height / 2, player.y + player.vy * dt));
+    if (player.landed && (keys.has("ArrowUp") || keys.has("w"))) player.landed = false;
+    if (player.landed) {
+      player.vx = 0;
+      player.vy = 0;
+    } else {
+      player.vy += 34 * dt;
+      if (keys.has("ArrowLeft") || keys.has("a")) player.vx -= thrust / mass * dt;
+      if (keys.has("ArrowRight") || keys.has("d")) player.vx += thrust / mass * dt;
+      if (keys.has("ArrowUp") || keys.has("w")) player.vy -= thrust / mass * dt;
+      player.vx *= Math.pow(0.985, dt * 60);
+      player.vy *= Math.pow(0.995, dt * 60);
+      player.x = Math.max(player.width / 2, Math.min(WIDTH - player.width / 2, player.x + player.vx * dt));
+      player.y = Math.max(player.height / 2, Math.min(HEIGHT - player.height / 2, player.y + player.vy * dt));
+    }
     const feet = [player.x - player.width * 0.42, player.x, player.x + player.width * 0.42];
     const contactY = Math.min(...feet.map(getTerrainY));
     if (!player.landed && player.y + player.height / 2 >= contactY) {
@@ -544,7 +550,7 @@
     context.fillText(overlayTitle, WIDTH / 2, 218);
     context.fillStyle = "#9fb2ca";
     context.font = "16px Trebuchet MS, sans-serif";
-    const prompt = state.gameStatus === "title" ? "Press ENTER or SPACE to begin" :
+    const prompt = state.gameStatus === "title" ? "Press ENTER / SPACE or tap to launch" :
       state.gameStatus === "paused" ? "Press P to resume · R to restart" :
       state.gameStatus === "victory" ? "All crews are home · Press R to fly again" : "Press R to launch again";
     context.fillText(prompt, WIDTH / 2, 254);
@@ -598,7 +604,7 @@
     state.nextMeteor = state.elapsed + 14;
     state.vents.forEach((vent, index) => { vent.timer = index * 7; });
     state.astronauts = createCrew(1);
-    state.canisters.forEach(canister => { canister.collected = false; });
+    state.canisters = createCanisters();
     keys.clear();
   }
 
@@ -609,6 +615,10 @@
       [125, 280, 650, 790, 890]
     ];
     return crewByWave[wave - 1].map(x => ({ x, y: 0, rescued: false }));
+  }
+
+  function createCanisters() {
+    return [{ x: 320, y: 430, collected: false }, { x: 630, y: 430, collected: false }];
   }
 
   function drawTerrain() {
@@ -715,7 +725,7 @@
     if (key === "r") { resetRun(); return; }
     if (key === "m") { muted = !muted; return; }
     if (key === "h") { state.debug = !state.debug; return; }
-    if (key === "p" && state.gameStatus !== "title" && state.gameStatus !== "gameover") {
+    if (key === "p" && (state.gameStatus === "playing" || state.gameStatus === "paused")) {
       state.gameStatus = state.gameStatus === "paused" ? "playing" : "paused";
       keys.clear();
       return;
