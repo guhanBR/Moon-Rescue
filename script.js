@@ -100,6 +100,7 @@
     drawAstronauts();
     drawCanisters();
     drawLander();
+    drawHud();
   }
 
   function drawAstronauts() {
@@ -130,6 +131,27 @@
       context.fillStyle = "#8de2ef";
       context.fillRect(canister.x - 3, canister.y - 14, 6, 4);
     }
+  }
+
+  function drawHud() {
+    const oxygen = state.oxygen;
+    const low = oxygen < 25;
+    const barX = 28;
+    const barY = 26;
+    const barWidth = 190;
+    context.fillStyle = "rgba(8, 13, 25, .78)";
+    context.fillRect(16, 12, WIDTH - 32, 54);
+    context.fillStyle = "#324055";
+    context.fillRect(barX, barY, barWidth, 14);
+    context.fillStyle = low && Math.sin(state.elapsed * 8) > 0 ? "#ff586b" : low ? "#c33c52" : "#79dfbf";
+    context.fillRect(barX, barY, barWidth * oxygen / 100, 14);
+    context.fillStyle = "#edf4ff";
+    context.font = "12px Trebuchet MS, sans-serif";
+    context.textAlign = "left";
+    context.fillText(`O₂ ${Math.ceil(oxygen)}%`, barX, 56);
+    context.fillText(`CARRIED ${state.carried}`, 270, 42);
+    context.fillText(`RESCUED ${state.rescued}`, 430, 42);
+    context.fillText(`SCORE ${state.score}`, 620, 42);
   }
 
   function drawTerrain() {
