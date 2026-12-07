@@ -24,7 +24,8 @@
       { x: 180, y: 432, rescued: false },
       { x: 720, y: 432, rescued: false },
       { x: 840, y: 432, rescued: false }
-    ]
+    ],
+    canisters: [{ x: 320, y: 430, collected: false }, { x: 630, y: 430, collected: false }]
   };
 
   function resizeCanvas() {
@@ -74,6 +75,12 @@
         state.carried += 1;
       }
     }
+    for (const canister of state.canisters) {
+      if (!canister.collected && Math.hypot(player.x - canister.x, player.y - canister.y) < 24) {
+        canister.collected = true;
+        state.oxygen = Math.min(100, state.oxygen + 35);
+      }
+    }
   }
 
   function draw() {
@@ -91,6 +98,7 @@
     context.fillText("Preparing your lunar mission…", WIDTH / 2, HEIGHT / 2 + 22);
     drawTerrain();
     drawAstronauts();
+    drawCanisters();
     drawLander();
   }
 
@@ -109,6 +117,18 @@
       context.moveTo(astronaut.x - 4, astronaut.y + 8); context.lineTo(astronaut.x - 7, astronaut.y + 12);
       context.moveTo(astronaut.x + 4, astronaut.y + 8); context.lineTo(astronaut.x + 7, astronaut.y + 12);
       context.stroke();
+    }
+  }
+
+  function drawCanisters() {
+    for (const canister of state.canisters) {
+      if (canister.collected) continue;
+      context.fillStyle = "#8de2ef";
+      context.fillRect(canister.x - 6, canister.y - 10, 12, 19);
+      context.fillStyle = "#d9f9ff";
+      context.fillRect(canister.x - 4, canister.y - 7, 8, 3);
+      context.fillStyle = "#8de2ef";
+      context.fillRect(canister.x - 3, canister.y - 14, 6, 4);
     }
   }
 
