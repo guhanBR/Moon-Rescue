@@ -1,0 +1,13 @@
+{
+  "name": "moon-rescue",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser-based lunar search and rescue game.",
+  "scripts": {
+    "check": "node --check script.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
